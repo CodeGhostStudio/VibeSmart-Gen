@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import { BatchHistoryView } from "./components/BatchHistoryView";
 import { EntryCard } from "./components/EntryCard";
+import { ImportJsonView } from "./components/ImportJsonView";
 import { KeypadLockScreen } from "./components/KeypadLockScreen";
 import { RawMarkdownView } from "./components/RawMarkdownView";
 import { SchemaGuideView } from "./components/SchemaGuideView";
@@ -26,6 +27,7 @@ import type {
   OutputViewMode,
   VibeSmartCategory,
 } from "./types";
+import { formatAllEntriesImportJson } from "./utils/formatJson";
 import { formatAllEntriesMarkdown } from "./utils/formatMarkdown";
 
 const STORAGE_KEY = "vibesmart_formatter_batches_v1";
@@ -159,7 +161,11 @@ export default function App() {
   const handleCopyAll = async () => {
     if (filteredEntries.length === 0) return;
     try {
-      await navigator.clipboard.writeText(formatAllEntriesMarkdown(filteredEntries));
+      const payloadText =
+        outputView === "json"
+          ? formatAllEntriesImportJson(filteredEntries)
+          : formatAllEntriesMarkdown(filteredEntries);
+      await navigator.clipboard.writeText(payloadText);
       setCopiedAll(true);
       window.setTimeout(() => setCopiedAll(false), 1800);
     } catch {
@@ -169,13 +175,13 @@ export default function App() {
 
   const handleExportJson = () => {
     if (filteredEntries.length === 0) return;
-    const blob = new Blob([JSON.stringify(filteredEntries, null, 2)], {
+    const blob = new Blob([formatAllEntriesImportJson(filteredEntries)], {
       type: "application/json;charset=utf-8",
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `vibesmart-entries-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `vibesmart-import-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -439,7 +445,7 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setOutputView("cards")}
-                        className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           outputView === "cards"
                             ? "bg-white text-slate-900 shadow-xs"
                             : "text-slate-600 hover:text-slate-900"
@@ -450,13 +456,24 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => setOutputView("markdown")}
-                        className={`min-h-[36px] sm:min-h-0 px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                        className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                           outputView === "markdown"
                             ? "bg-white text-slate-900 shadow-xs"
                             : "text-slate-600 hover:text-slate-900"
                         }`}
                       >
-                        Exact Markdown
+                        Markdown
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setOutputView("json")}
+                        className={`min-h-[36px] sm:min-h-0 px-2.5 sm:px-3 py-1.5 sm:py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                          outputView === "json"
+                            ? "bg-white text-slate-900 shadow-xs"
+                            : "text-slate-600 hover:text-slate-900"
+                        }`}
+                      >
+                        Import JSON
                       </button>
                     </div>
 
@@ -542,6 +559,8 @@ export default function App() {
                   <>
                     {outputView === "markdown" ? (
                       <RawMarkdownView entries={filteredEntries} />
+                    ) : outputView === "json" ? (
+                      <ImportJsonView entries={filteredEntries} />
                     ) : (
                       <div className="space-y-4">
                         {filteredEntries.map((entry, idx) => (

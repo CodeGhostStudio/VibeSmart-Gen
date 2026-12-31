@@ -34,4 +34,4 @@ export interface FormatBatch {
 }
 
 export type ActiveTab = "workspace" | "batches" | "schema" | "guide";
-export type OutputViewMode = "cards" | "markdown";
+export type OutputViewMode = "cards" | "markdown" | "json";
